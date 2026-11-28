@@ -2,7 +2,7 @@
   'use strict';
   const SEED=window.APP_DATA;
   const PHASES=SEED.phases;
-  const DEPARTMENT_IDS=['training','registration','logistics','food'];
+  const DEPARTMENT_IDS=GoogleCompetitionData.departmentIds;
   const main=document.getElementById('main');
   const editor=document.getElementById('editor');
   const editorForm=document.getElementById('editorForm');
@@ -12,7 +12,7 @@
 
   const preview={
     agenda:SEED.slots.map((slot,index)=>{const parts=slot.time.split(/\s*[–—-]\s*/);return {id:slot.id,start:parts[0]||'',end:parts[1]||'',title:slot.title,sortOrder:index+1,active:true}}),
-    departments:SEED.departments.filter(d=>DEPARTMENT_IDS.includes(d.id)).map((d,index)=>{const c=SEED.committee.find(x=>x.dept===d.id)||{};return {id:d.id,name:d.name,short:d.short,person:c.person||'未安排',scope:c.scope||'',color:['#b4232d','#356987','#267458','#a86b12'][index],sortOrder:index+1,active:true}}),
+    departments:DEPARTMENT_IDS.map((id,index)=>{const d=SEED.departments.find(item=>item.id===id);const c=SEED.committee.find(x=>x.dept===id)||{};return {id,name:d.name,short:d.short,person:c.person||'未安排',scope:c.scope||'',sortOrder:index+1,active:true}}),
     tasks:SEED.tasks.filter(t=>DEPARTMENT_IDS.includes(t.dept)).map((t,index)=>({...t,sortOrder:index+1,active:true}))
   };
   const store=GoogleCompetitionData.create({seed:SEED,onData:data=>{onlineData=data;render()},onStatus:status=>{cloudStatus=status;updateCloudUi();if(status.state==='error')toast(status.message)}});
