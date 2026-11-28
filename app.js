@@ -38,7 +38,7 @@
 
   function renderAgenda(scrollDepartments=false){
     const d=data();const agenda=sorted(d.agenda);const departments=sorted(d.departments).filter(x=>DEPARTMENT_IDS.includes(x.id));
-    main.innerHTML=`<div class="page"><section class="hero"><span class="eyebrow">Competition day</span><h1>Competition Agenda</h1><p>比赛当天的简单流程。选择下方 Department，才会看到该部门需要完成的工作。</p></section>${previewNotice()}<section class="agenda" aria-label="Competition agenda">${agenda.map((item,index)=>`<article class="agenda-row"><div class="agenda-time">${esc(item.start)} – ${esc(item.end)}</div><div class="agenda-activity"><h2>${esc(item.title)}</h2></div><span class="agenda-index">${String(index+1).padStart(2,'0')}</span></article>`).join('')}</section>
+    main.innerHTML=`<div class="page"><section class="hero"><span class="eyebrow">Competition day</span><h1>Competition Agenda</h1><p>比赛当天的简单流程。选择下方 Department，才会看到该部门需要完成的工作。</p></section>${previewNotice()}<section class="agenda" aria-label="Competition agenda">${agenda.map((item,index)=>`<article class="agenda-row"><div class="agenda-time">${esc(item.start)} – ${esc(item.end)}</div><div class="agenda-activity"><h2>${esc(item.title)}</h2>${onlineData&&store.isConnected()?`<button class="button secondary agenda-edit" data-action="edit-agenda" data-id="${esc(item.id)}" aria-label="Edit ${esc(item.title)}">Edit 编辑</button>`:''}</div><span class="agenda-index">${String(index+1).padStart(2,'0')}</span></article>`).join('')}</section>
     <section class="section-block" id="departments"><div class="section-heading"><div><h2>Department Responsibilities</h2><p>选择你的 Department，查看、添加及修改全部 Job Scope。</p></div></div><div class="department-grid">${departments.map((department,index)=>departmentCard(department,index)).join('')}</div></section>${onlineData?sharePanel():''}</div>`;
     if(scrollDepartments)setTimeout(()=>document.getElementById('departments')?.scrollIntoView({behavior:'smooth'}),0)
   }
@@ -60,9 +60,58 @@
     document.getElementById('editorKicker').textContent=job?'Edit department job':'New department job';document.getElementById('editorTitle').textContent=job?'Update job':'Add job';document.getElementById('editorBody').innerHTML=[field('name','Job name 工作名称','text',value.name),field('phase','Phase 阶段','select',value.phase,PHASES.map(p=>[p.id,`${p.name} · ${p.cn}`])),field('assigned','Person in charge 负责人','text',value.assigned),field('deadline','Deadline','date',value.deadline),field('status','Status','select',value.status,[['Not Started','Not Started'],['In Progress','In Progress'],['Pending','Pending'],['Completed','Completed']]),field('priority','Priority','select',value.priority,[['Low','Low'],['Medium','Medium'],['High','High']]),field('category','Category','text',value.category),field('remarks','Remarks 备注','textarea',value.remarks)].join('');editor.showModal()
   }
   function openLeaderEditor(department){if(!requireOnline())return;editing={type:'department',record:department};document.getElementById('editorKicker').textContent=department.name;document.getElementById('editorTitle').textContent='Edit department leader';document.getElementById('editorBody').innerHTML=field('person','Department Leader','text',department.person)+field('scope','Department Job Scope Summary','textarea',department.scope);editor.showModal()}
+  function openAgendaEditor(item){
+    if(!requireOnline())return;
+    editing={type:'agenda',record:item};
+    document.getElementById('editorKicker').textContent='Competition Agenda';
+    document.getElementById('editorTitle').textContent='Edit agenda item 编辑流程';
+    document.getElementById('editorBody').innerHTML=[
+      field('title','Activity 活动名称','text',item.title),
+      field('start','Start time 开始时间','time',String(item.start).padStart(5,'0')),
+      field('end','End time 结束时间','time',String(item.end).padStart(5,'0'))
+    ].join('')+'<p class="field full" id="agenda-error" role="alert" hidden></p>';
+    document.querySelectorAll('#editorBody input').forEach(input=>{input.required=true});
+    editor.showModal();
+  }
   async function saveEditor(){
-    const values=Object.fromEntries(new FormData(editorForm).entries());const saveButton=document.getElementById('saveButton');saveButton.disabled=true;saveButton.textContent='Saving…';
-    try{if(editing.type==='task'){const record={...editing.record,...values};record.completed=record.status==='Completed';await store.saveEntity('tasks',record)}else{await store.saveEntity('departments',{...editing.record,...values})}editor.close();toast('Saved online')}catch(error){toast(error.message||'Save failed. Try again.')}finally{saveButton.disabled=false;saveButton.textContent='Save online'}
+    const values=Object.fromEntries(new FormData(editorForm).entries());
+    if(editing.type==='agenda'){
+      const {title,start,end}=values;
+      const message=document.getElementById('agenda-error');
+      if(!title.trim()||!start||!end||end<=start){
+        message.textContent='请输入活动名称，并确认结束时间晚于开始时间。';
+        message.hidden=false;
+        return;
+      }
+      message.hidden=true;
+    }
+    const saveButton=document.getElementById('saveButton');
+    if(saveButton.disabled)return;
+    saveButton.disabled=true;
+    saveButton.textContent='Saving…';
+    try{
+      const record={...editing.record,...values};
+      if(editing.type==='agenda'){
+        record.title=record.title.trim();
+        await store.saveEntity('agenda',record);
+      }else if(editing.type==='task'){
+        record.completed=record.status==='Completed';
+        await store.saveEntity('tasks',record);
+      }else{
+        await store.saveEntity('departments',record);
+      }
+      editor.close();
+      toast('Saved online');
+    }catch(error){
+      const message=editing.type==='agenda'&&document.getElementById('agenda-error');
+      if(message){
+        message.textContent=error.message||'Save failed. Try again.';
+        message.hidden=false;
+      }else toast(error.message||'Save failed. Try again.');
+    }finally{
+      saveButton.disabled=false;
+      saveButton.textContent='Save online';
+    }
   }
   async function toggleJob(id,checked,control){if(!requireOnline()){control.checked=!checked;return}const job=data().tasks.find(t=>t.id===id);control.disabled=true;try{await store.saveEntity('tasks',{...job,completed:checked,status:checked?'Completed':job.status==='Completed'?'Not Started':job.status});toast('Saved online')}catch(error){control.checked=!checked;toast(error.message||'Save failed')}finally{control.disabled=false}}
   async function deleteJob(id){if(!requireOnline())return;const job=data().tasks.find(t=>t.id===id);if(!job||!confirm(`Delete “${job.name}”?`))return;try{await store.saveEntity('tasks',job,'delete');toast('Job deleted')}catch(error){toast(error.message||'Delete failed')}}
@@ -77,6 +126,10 @@
     if(action==='edit-job'){const job=data().tasks.find(t=>t.id===actionEl.dataset.id);if(job)openJobEditor(job,job.dept,job.phase)}
     if(action==='delete-job')deleteJob(actionEl.dataset.id);
     if(action==='edit-leader'){const department=data().departments.find(d=>d.id===actionEl.dataset.id);if(department)openLeaderEditor(department)}
+    if(action==='edit-agenda'){
+      const item=data().agenda.find(row=>row.id===actionEl.dataset.id);
+      if(item)openAgendaEditor(item);
+    }
     if(action==='close-editor')editor.close();
     if(action==='copy-link')copyLink();
     if(action==='open-sheet')store.openSheet();
