@@ -1,10 +1,19 @@
 (function(){
   'use strict';
   const FILE_NAME='Competition Division 资料';
-  const departmentIds=['training','logistics','food','secretary','treasurer'];
-  const departmentForTask=id=>id==='registration'?'secretary':id;
-  const addedRoles=new Set(['secretary','treasurer']);
-  const roleMigration='Competition_Secretary_Treasurer_v1';
+  const committeeNames={oc:'OC',secretary:'Secretary','finance-logistics':'Treasurer & Logistics',food:'Food & Venue',program:'Program & Closing',training:'Training'};
+  const departmentIds=Object.keys(committeeNames);
+  const retiredRoles=new Set(['registration','treasurer','logistics']);
+  const departmentForTask=(id,task={})=>{
+    if(id==='registration')return 'secretary';
+    if(id==='treasurer')return 'finance-logistics';
+    if(id!=='logistics')return id;
+    if(/Ceremony|仪式|颁奖|主持|摄影|合照|致辞|嘉宾|获奖名单/i.test(`${task.category||''} ${task.name||''}`))return 'program';
+    if(/Venue|Contingency|场地|指定区域/i.test(`${task.category||''} ${task.name||''}`))return 'food';
+    return 'finance-logistics';
+  };
+  const addedRoles=new Set(['oc','secretary','finance-logistics','program']);
+  const roleMigration='Competition_Committee_structure_v2';
   const APP_PROPERTY_KEY='competitionDivisionApp';
   const APP_PROPERTY_VALUE='wsk-competition-division-v1';
   const SCOPES=['https://www.googleapis.com/auth/drive.file','https://www.googleapis.com/auth/spreadsheets'].join(' ');
@@ -39,8 +48,18 @@
 
   function seedRows(seed){
     const agenda=seed.slots.map((slot,index)=>{const [start,end]=parseTimeRange(slot.time);return {agenda_id:slot.id,start_time:start,end_time:end,title:slot.title,sort_order:index+1,active:true,updated_at:new Date().toISOString()}});
-    const departments=departmentIds.map((id,index)=>{const d=seed.departments.find(item=>item.id===id);const committee=seed.committee.find(c=>c.dept===id)||{};return {department_id:id,name:d.name,short_name:d.short,person_in_charge:committee.person||'',scope:committee.scope||'',color:['#b4232d','#356987','#267458','#a86b12','#655280','#37676a'][index],sort_order:index+1,active:true,updated_at:new Date().toISOString()}});
-    const tasks=seed.tasks.filter(t=>departmentIds.includes(departmentForTask(t.dept))).map((t,index)=>({task_id:t.id,name:t.name,department_id:departmentForTask(t.dept),phase:t.phase,category:t.category||'',assigned_to:t.assigned||'',deadline:t.deadline||'',status:t.status||'Not Started',priority:t.priority||'Medium',remarks:t.remarks||'',completed:Boolean(t.completed),sort_order:index+1,active:true,updated_at:new Date().toISOString()}));
+    const roleScopes={
+      secretary:'负责文书、报名、签到、计分、复核和排名。',
+      'finance-logistics':'负责预算、收支、采购和器材。',
+      food:'负责场地、备用场地、餐食、饮水及福利。',
+      program:'负责节目流程、仪式、颁奖及摄影。',
+      training:'负责训练安排、参赛队伍与竞赛执行。'
+    };
+    const departments=departmentIds.map((id,index)=>{
+      const committee=seed.committee.find(c=>c.dept===id);
+      return {department_id:id,name:committeeNames[id],short_name:committeeNames[id],person_in_charge:committee?.person||'',scope:roleScopes[id]||committee?.scope||'',color:'#b4232d',sort_order:index+1,active:true,updated_at:new Date().toISOString()};
+    });
+    const tasks=seed.tasks.filter(t=>departmentIds.includes(departmentForTask(t.dept,t))).map((t,index)=>({task_id:t.id,name:t.name,department_id:departmentForTask(t.dept,t),phase:t.phase,category:t.category||'',assigned_to:t.assigned||'',deadline:t.deadline||'',status:t.status||'Not Started',priority:t.priority||'Medium',remarks:t.remarks||'',completed:Boolean(t.completed),sort_order:index+1,active:true,updated_at:new Date().toISOString()}));
     const settings=[{key:'schema_version',value:'1',updated_at:new Date().toISOString()},{key:'project_title',value:'Divisional Competition',updated_at:new Date().toISOString()},{key:'timezone',value:'Asia/Kuala_Lumpur',updated_at:new Date().toISOString()}];
     return {agenda,departments,tasks,settings};
   }
@@ -118,18 +137,33 @@
       }
       return true;
     }
-    function registrationUpdates(result){
+    function committeeUpdates(result){
       const departments=result.valueRanges[1].values;
       const tasks=result.valueRanges[2].values;
       const departmentColumn=tasks[0].indexOf('department_id');
       const activeColumn=departments[0].indexOf('active');
       const updates=[];
+      const originalTasks=new Map(seed.tasks.map(task=>[task.id,task]));
+      const currentRoles=new Map(seedRows(seed).departments.map(role=>[role.department_id,role]));
       const cell=(title,column,row,value)=>({range:`'${title}'!${String.fromCharCode(65+column)}${row}`,values:[[value]]});
       tasks.slice(1).forEach((row,index)=>{
-        if(row[departmentColumn]==='registration')updates.push(cell('Tasks',departmentColumn,index+2,'secretary'));
+        const previous=row[departmentColumn];
+        if(!retiredRoles.has(previous))return;
+        const task=originalTasks.get(row[0])||{name:row[1],category:row[4]};
+        updates.push(cell('Tasks',departmentColumn,index+2,departmentForTask(previous,task)));
       });
       departments.slice(1).forEach((row,index)=>{
-        if(row[0]==='registration'&&bool(row[activeColumn]))updates.push(cell('Departments',activeColumn,index+2,false));
+        const id=row[0];
+        if(retiredRoles.has(id)&&bool(row[activeColumn]))updates.push(cell('Departments',activeColumn,index+2,false));
+        const role=currentRoles.get(id);
+        if(!role)return;
+        for(const key of ['name','short_name','sort_order']){
+          const column=departments[0].indexOf(key);
+          if(String(row[column])!==String(role[key]))updates.push(cell('Departments',column,index+2,role[key]));
+        }
+        const oldScope=seed.committee.find(person=>person.dept===id)?.scope;
+        const scopeColumn=departments[0].indexOf('scope');
+        if(row[scopeColumn]===oldScope&&oldScope!==role.scope)updates.push(cell('Departments',scopeColumn,index+2,role.scope));
       });
       return updates;
     }
@@ -139,7 +173,7 @@
       const readWorkspace=()=>api(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchGet?${params}`);
       let result=await readWorkspace();
       if(await migrateCommitteeRoles(result))result=await readWorkspace();
-      const updates=registrationUpdates(result);
+      const updates=committeeUpdates(result);
       if(updates.length){
         await api(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchUpdate`,{
           method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:updates})
@@ -168,5 +202,5 @@
     function init(){report('disconnected',sheetId?'Connect Google to open the shared workspace.':'Connect Google to create the online workspace.');window.addEventListener('offline',()=>report('offline','Offline. Editing is disabled.'));window.addEventListener('online',()=>report(token?'ready':'disconnected',token?'Back online.':'Connect Google.'))}
     return {init,connect,disconnect,loadWorkspace,saveEntity,openSheet,getSheetId:()=>sheetId,getShareUrl:()=>sheetId?workspaceUrl(sheetId):'',isConnected:()=>Boolean(token)};
   }
-  window.GoogleCompetitionData={create,departmentForTask,departmentIds:Object.freeze(departmentIds),__test:{seedRows,normalize,denormalize,parseTimeRange}};
+  window.GoogleCompetitionData={create,departmentForTask,committeeNames:Object.freeze(committeeNames),departmentIds:Object.freeze(departmentIds),seedRows,__test:{seedRows,normalize,denormalize,parseTimeRange}};
 })();
