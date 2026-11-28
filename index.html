@@ -1,18 +1,63 @@
-<!DOCTYPE html><html lang="zh-Hans"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Divisional Competition | Competition Day</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#203047;font-family:system-ui,'Microsoft YaHei',sans-serif}header{background:#142b43;color:white;padding:25px 5%}header h1{margin:0;font-size:25px}header p{margin:7px 0 0;color:#c5d5e5;font-size:14px}.shell{max-width:1260px;margin:24px auto;padding:0 20px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}.stat,.panel,aside{background:white;border:1px solid #e0e6ed;border-radius:12px}.stat{padding:18px}.stat small{color:#64748b}.stat strong{display:block;font-size:29px;margin-top:5px}.layout{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}aside{padding:12px;position:sticky;top:15px}aside h2{font-size:13px;color:#64748b;margin:10px 8px}.nav{width:100%;text-align:left;border:0;background:white;padding:13px 10px;border-radius:7px;margin:3px 0;color:#203047;cursor:pointer;font-weight:600;font-size:14px}.nav small{display:block;font-weight:400;margin-top:5px;color:#64748b}.nav.active{background:#e5f2ef;color:#075e50}.panel{padding:24px}.panel h2{margin:0;font-size:23px}.sub{color:#64748b;font-size:13px;margin:6px 0 15px}.bar{height:7px;background:#e8edf2;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:#138573;transition:width .2s}.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0}button.action{border:1px solid #cfd9e3;background:white;border-radius:7px;padding:9px 12px;cursor:pointer;color:#203047}button.action:hover{background:#eef5f4}.stage{border-top:1px solid #e4e9ef;padding:19px 0}.stagehead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}.time{font-size:13px;color:#087666;background:#e7f4f1;padding:5px 9px;border-radius:5px;font-weight:650}.stagehead b{font-size:16px}.stagehead small{margin-left:auto;color:#64748b}.task{display:flex;align-items:flex-start;gap:11px;padding:9px 5px;cursor:pointer;line-height:1.6}.task input{accent-color:#087666;width:17px;height:17px;flex:none;margin-top:4px}.task.done span{text-decoration:line-through;color:#8b98a8}.foot{font-size:12px;color:#64748b;margin:20px 0;line-height:1.7}.owner{display:flex;gap:10px;align-items:center;margin:14px 0}.owner input{padding:9px;border:1px solid #cfd9e3;border-radius:6px;min-width:0;flex:1}.empty{padding:20px;color:#64748b}@media(max-width:700px){.layout{grid-template-columns:1fr}aside{position:static}.nav{display:inline-block;width:49%;vertical-align:top}.panel{padding:16px}.stat{padding:12px}.stat strong{font-size:22px}.shell{padding:0 12px}.stats{gap:7px}header h1{font-size:21px}}@media print{header{background:white;color:black;padding:0}header p{color:#555}aside,.toolbar,.stats,.foot,.owner{display:none}.layout{display:block}.panel{border:none;padding:0}.stage{break-inside:avoid}body{background:white}.shell{margin:0}}
-</style></head><body><header><h1>DIVISIONAL COMPETITION</h1><p>Competition Day · 比赛当天执行管理系统</p></header><main class="shell"><div class="stats" id="stats"></div><div class="layout"><aside><h2>DEPARTMENTS</h2><div id="nav"></div></aside><section class="panel" id="panel"></section></div><p class="foot">时间表为建议安排，可根据实际比赛调整。进度及负责人姓名仅保存在当前浏览器，不会同步至其他设备。未设独立安全部门；由主席与指导官员确认实际急救值勤及紧急应变安排。</p></main><script>
-const deps=['Organising Chairman / Vice Organising Chairman','Secretary','Treasurer','Training & Competition Department','Registration & Tabulation Department','Logistics & Ceremony Department','Food & Welfare Department'];
-const stages=[
-['07:00 – 07:30','筹委会集合及准备',{0:['确认所有部门负责人到场','进行工作人员简报','检查各部门准备情况','确认实际急救值勤人员及紧急应变安排'],1:['准备活动文件及联络名单'],3:['确认裁判及模拟伤患安排','检查比赛题目及评分表','确认比赛工作人员岗位'],4:['准备签到表及队伍编号','检查成绩统计系统'],5:['布置比赛场地','检查比赛器材及备用器材','设置指示牌及报到柜台','检查音响及麦克风'],6:['检查早餐及饮用水安排']}],
-['07:30 – 08:00','参赛者及裁判报到',{0:['监督报到情况','处理临时缺席及人员问题'],3:['确认各队最终参赛人员','确认裁判及模拟伤患到场'],4:['参赛者签到','裁判及工作人员签到','分发队伍编号','记录迟到及缺席人员','通知 Food & Welfare Department 实际人数','引导队伍前往集合区'],5:['接待裁判及嘉宾','协助人员前往指定区域'],6:['核对实际用餐人数','分发早餐（如有）']}],
-['08:00 – 08:30','赛前简报',{0:['确认比赛当天总流程','说明紧急情况处理方式'],3:['进行裁判简报','讲解评分及扣分标准','讲解比赛规则及时间限制','向模拟伤患说明要求','确认工作人员及计时员岗位'],4:['讲解队伍轮换顺序','讲解等候区及隔离区规定'],5:['确认各个比赛场地准备就绪']}],
-['08:30 – 09:00','开幕仪式',{0:['主席致辞','确认比赛正式开始'],4:['安排全体参赛者集合','维持集合秩序'],5:['安排主持人及致辞人员','控制音响及麦克风','执行开幕仪式流程','进行摄影记录']}],
-['09:00 – 12:00','上午比赛',{0:['监督整体比赛进度','处理比赛延误及突发情况'],3:['安排各队伍按照时间表进场','监督各比赛项目','安排计时及裁判评分','确认模拟伤患状态一致','处理比赛规则疑问','确认每轮比赛顺利完成'],4:['管理等候区及隔离区','带领队伍前往比赛区域','收集裁判评分表','输入及检查比赛成绩'],5:['每轮比赛后恢复场地及器材','补充消耗品','处理器材损坏或不足','进行比赛摄影'],6:['提供饮用水','确认午餐送达时间']}],
-['12:00 – 13:00','午餐及休息',{0:['检查上午比赛完成情况','确认下午比赛安排'],3:['确认剩余比赛项目','提醒下午比赛集合时间'],4:['整理上午比赛成绩','检查评分表是否遗漏'],5:['整理比赛场地','补充下午比赛器材'],6:['检查午餐数量及卫生','分发参赛者及工作人员午餐','安排裁判及工作人员轮流用餐','清理用餐区域']}],
-['13:00 – 15:00','下午比赛',{0:['监督比赛时间及进度'],3:['继续剩余比赛项目','监督裁判及比赛人员','处理违规及申诉事项','确认所有队伍完成比赛'],4:['确认各队伍完成所有比赛项目','收集剩余评分表','输入比赛成绩'],5:['维持比赛场地运作','补充比赛器材','进行摄影记录'],6:['提供饮用水及基本福利']}],
-['15:00 – 16:00','成绩统计及颁奖准备',{0:['确认比赛项目全部完成','协调成绩公布时间'],1:['核对证书及参赛者姓名'],3:['确认评分及扣分记录','处理尚未解决的申诉','安排裁判负责人确认最终成绩','收集裁判评语'],4:['检查所有评分表','计算各队总分','按照规则处理同分情况','由另一名工作人员独立复核','取得裁判负责人确认','提交最终获奖名单'],5:['准备奖杯、奖牌及证书','布置颁奖场地','确认颁奖嘉宾','准备主持稿及领奖顺序']}],
-['16:00 – 17:00','颁奖及闭幕仪式',{0:['安排主席及指导官员致辞','宣布活动结束'],3:['安排裁判给予整体比赛评语'],4:['安排参赛者集合','协助获奖队伍准备领奖'],5:['执行颁奖流程','宣布已确认的获奖名单','安排嘉宾颁奖','进行摄影及全体合照']}],
-['17:00 – 17:30','场地清理及解散',{0:['确认人员安全离场','进行简短赛后检讨','检查所有部门工作完成情况'],1:['收集活动文件及记录'],2:['收集当天开销及收据'],3:['收集裁判反馈','确认比赛资料完整'],4:['保存原始评分表及最终成绩','整理出席记录'],5:['清理所有场地','清点及归还比赛器材','检查遗失及损坏物品','恢复场地原状'],6:['处理剩余食物','清理用餐区域','确认供应商费用']}]];
-let state={done:{},owners:{},active:5};try{Object.assign(state,JSON.parse(localStorage.getItem('dc-day-v1')||'{}'))}catch(e){}let pending=false;const all=stages.flatMap((s,i)=>Object.entries(s[2]).flatMap(([d,ts])=>ts.map((t,k)=>({i,d:+d,t,key:`${i}-${d}-${k}`}))));const $=id=>document.getElementById(id);function save(){try{localStorage.setItem('dc-day-v1',JSON.stringify(state))}catch(e){}}function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function stat(a){return [a.filter(t=>state.done[t.key]).length,a.length]}function render(){let [c,n]=stat(all);$('stats').innerHTML=`<div class="stat"><small>比赛环节</small><strong>${stages.length}</strong></div><div class="stat"><small>执行任务</small><strong>${n}</strong></div><div class="stat"><small>总体完成进度</small><strong>${Math.round(c/n*100)}%</strong></div>`;$('nav').innerHTML=deps.map((d,i)=>{let [x,y]=stat(all.filter(t=>t.d===i));return `<button class="nav ${state.active===i?'active':''}" onclick="choose(${i})">${d}<small>${x}/${y} 项任务</small></button>`}).join('');let a=all.filter(t=>t.d===state.active),[x,y]=stat(a);$('panel').innerHTML=`<h2>${deps[state.active]}</h2><p class="sub">比赛当天专属工作清单 · ${x}/${y} 项已完成</p><div class="bar"><span style="width:${100*x/y}%"></span></div><div class="owner"><label for="owner">负责人</label><input id="owner" placeholder="输入负责人姓名" value="${esc(state.owners[state.active]||'')}" oninput="state.owners[state.active]=this.value;save()"></div><div class="toolbar"><label><input type="checkbox" ${pending?'checked':''} onchange="pending=this.checked;render()"> 只看未完成</label><button class="action" onclick="exportList(false)">导出本部门</button><button class="action" onclick="exportList(true)">导出全部</button><button class="action" onclick="window.print()">打印本部门</button><button class="action" onclick="resetDept()">重置本部门</button></div>`+stages.map((s,i)=>{let b=a.filter(t=>t.i===i);if(!b.length)return '';let [m,z]=stat(b),visible=b.filter(t=>!pending||!state.done[t.key]);if(!visible.length)return '';return `<div class="stage"><div class="stagehead"><span class="time">${s[0]}</span><b>${s[1]}</b><small>${m}/${z}</small></div>${visible.map(t=>`<label class="task ${state.done[t.key]?'done':''}"><input type="checkbox" ${state.done[t.key]?'checked':''} onchange="toggle('${t.key}',this.checked)"><span>${esc(t.t)}</span></label>`).join('')}</div>`}).join('')+(pending&&x===y?'<p class="empty">本部门所有任务已完成。</p>':'')}
-function choose(i){state.active=i;save();render()}function toggle(k,v){state.done[k]=v;save();render()}function resetDept(){if(confirm('确定清除本部门的任务完成记录？')){all.filter(t=>t.d===state.active).forEach(t=>delete state.done[t.key]);save();render()}}function exportList(full){let ids=full?deps.map((_,i)=>i):[state.active];let txt='DIVISIONAL COMPETITION — 比赛当天\n\n'+ids.map(d=>deps[d]+'\n负责人：'+(state.owners[d]||'未安排')+'\n'+stages.map((s,i)=>{let a=all.filter(t=>t.d===d&&t.i===i);return a.length?s[0]+' '+s[1]+'\n'+a.map(t=>(state.done[t.key]?'[x] ':'[ ] ')+t.t).join('\n'):''}).filter(Boolean).join('\n\n')).join('\n\n====================\n\n');let u=URL.createObjectURL(new Blob(['\ufeff'+txt],{type:'text/plain;charset=utf-8'}));let el=document.createElement('a');el.href=u;el.download=full?'Competition_All_Departments.txt':'Competition_'+deps[state.active].replace(/[^a-zA-Z]+/g,'_')+'.txt';el.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}render();
-</script></body></html>
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#b4232d">
+  <title>Divisional Competition Management System</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i><b></b></span>
+        <div><strong>Divisional<br>Competition</strong><small>Management System</small></div>
+      </div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <button class="nav-item active" data-route="dashboard"><span>01</span>Dashboard</button>
+        <button class="nav-item" data-route="committee"><span>02</span>Committee</button>
+        <button class="nav-item" data-route="training"><span>03</span>Training Management</button>
+        <button class="nav-item" data-route="preparation"><span>04</span>Competition Preparation</button>
+        <button class="nav-item" data-route="competition-day"><span>05</span>Competition Day</button>
+        <button class="nav-item" data-route="equipment"><span>06</span>Equipment Management</button>
+        <button class="nav-item" data-route="food"><span>07</span>Food Management</button>
+        <button class="nav-item" data-route="post"><span>08</span>Post-Competition</button>
+        <button class="nav-item" data-route="tasks"><span>09</span>All Tasks</button>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="save-state"><span></span><div><b>Saved locally</b><small>当前浏览器</small></div></div>
+        <button class="text-button" data-action="reset-demo">Reset all data</button>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="menuButton" aria-label="Open navigation">☰</button>
+        <div class="page-identity"><span id="pageKicker">Event command centre</span><h1 id="pageTitle">Dashboard</h1></div>
+        <div class="top-actions">
+          <label class="event-date"><span>Competition date</span><input id="eventDate" type="date"></label>
+          <button class="button secondary" data-action="import-json">Import</button>
+          <button class="button primary" data-action="export-json">Export backup</button>
+          <input id="importFile" type="file" accept="application/json" hidden>
+        </div>
+      </header>
+      <main id="workspace" class="workspace" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <dialog id="modal" class="modal">
+    <form method="dialog" class="modal-card" id="modalForm">
+      <div class="modal-head"><div><span id="modalKicker">Record</span><h2 id="modalTitle">Add record</h2></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">×</button></div>
+      <div id="modalBody" class="modal-body"></div>
+      <div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Cancel</button><button type="submit" class="button primary">Save changes</button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
