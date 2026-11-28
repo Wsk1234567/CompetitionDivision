@@ -4,60 +4,50 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#b4232d">
-  <title>Divisional Competition Management System</title>
+  <meta name="description" content="Divisional Competition agenda and department job scope management">
+  <title>Divisional Competition</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#workspace">Skip to content</a>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"><i></i><b></b></span>
-        <div><strong>Divisional<br>Competition</strong><small>Management System</small></div>
-      </div>
-      <nav class="primary-nav" aria-label="Main navigation">
-        <button class="nav-item active" data-route="dashboard"><span>01</span>Dashboard</button>
-        <button class="nav-item" data-route="committee"><span>02</span>Committee</button>
-        <button class="nav-item" data-route="training"><span>03</span>Training Management</button>
-        <button class="nav-item" data-route="preparation"><span>04</span>Competition Preparation</button>
-        <button class="nav-item" data-route="competition-day"><span>05</span>Competition Day</button>
-        <button class="nav-item" data-route="equipment"><span>06</span>Equipment Management</button>
-        <button class="nav-item" data-route="food"><span>07</span>Food Management</button>
-        <button class="nav-item" data-route="post"><span>08</span>Post-Competition</button>
-        <button class="nav-item" data-route="tasks"><span>09</span>All Tasks</button>
-      </nav>
-      <div class="sidebar-foot">
-        <div class="save-state"><span></span><div><b>Saved locally</b><small>当前浏览器</small></div></div>
-        <button class="text-button" data-action="reset-demo">Reset all data</button>
-      </div>
-    </aside>
-
-    <div class="app-main">
-      <header class="topbar">
-        <button class="icon-button menu-button" id="menuButton" aria-label="Open navigation">☰</button>
-        <div class="page-identity"><span id="pageKicker">Event command centre</span><h1 id="pageTitle">Dashboard</h1></div>
-        <div class="top-actions">
-          <label class="event-date"><span>Competition date</span><input id="eventDate" type="date"></label>
-          <button class="button secondary" data-action="import-json">Import</button>
-          <button class="button primary" data-action="export-json">Export backup</button>
-          <input id="importFile" type="file" accept="application/json" hidden>
-        </div>
-      </header>
-      <main id="workspace" class="workspace" tabindex="-1"></main>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="#agenda" aria-label="Divisional Competition home">
+      <span class="brand-mark" aria-hidden="true"><i></i><b></b></span>
+      <span><strong>Divisional Competition</strong><small>Competition management</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#agenda" data-nav="agenda">Agenda <small>比赛流程</small></a>
+      <a href="#departments" data-nav="departments">Departments <small>部门工作</small></a>
+    </nav>
+    <div class="cloud-actions">
+      <span class="cloud-state" id="cloudState" data-state="disconnected"><i></i><span>Not connected</span></span>
+      <button class="button secondary" id="sheetButton" hidden>Open Sheet</button>
+      <button class="button primary" id="connectButton">Connect Google</button>
     </div>
-  </div>
+  </header>
 
-  <dialog id="modal" class="modal">
-    <form method="dialog" class="modal-card" id="modalForm">
-      <div class="modal-head"><div><span id="modalKicker">Record</span><h2 id="modalTitle">Add record</h2></div><button type="button" class="icon-button" data-action="close-modal" aria-label="Close">×</button></div>
-      <div id="modalBody" class="modal-body"></div>
-      <div class="modal-actions"><button type="button" class="button secondary" data-action="close-modal">Cancel</button><button type="submit" class="button primary">Save changes</button></div>
+  <main id="main" tabindex="-1"></main>
+
+  <dialog id="editor" class="editor">
+    <form id="editorForm" method="dialog">
+      <div class="editor-head">
+        <div><span id="editorKicker">Department job</span><h2 id="editorTitle">Add job</h2></div>
+        <button type="button" class="icon-button" data-action="close-editor" aria-label="Close">×</button>
+      </div>
+      <div class="editor-body" id="editorBody"></div>
+      <div class="editor-actions">
+        <button type="button" class="button secondary" data-action="close-editor">Cancel</button>
+        <button type="submit" class="button primary" id="saveButton">Save online</button>
+      </div>
     </form>
   </dialog>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="config.js"></script>
   <script src="data.js"></script>
+  <script src="google-data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

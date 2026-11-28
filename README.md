@@ -1,22 +1,23 @@
 # Divisional Competition Management System
 
-A browser-based planning and operations system for a St. John Ambulance Malaysia divisional competition.
+An online agenda and department job-scope system for a St. John Ambulance Malaysia divisional competition.
 
 ## Features
 
-- Seven-phase event dashboard with live progress calculations
-- Committee roles, responsibilities and person-in-charge records
-- Training teams, trainers, venues and session management
-- Competition preparation workboard
-- Competition Day checklists by department or time
-- Equipment, food and post-competition records
-- Searchable master task register with deadlines and priorities
-- LocalStorage persistence plus JSON import/export backup
-- Responsive layout and printable checklists
+- Clear Competition Day agenda on the home page
+- One-click department responsibility pages
+- Add, edit, complete and delete department jobs on the website
+- Google Sheets and Google Drive online storage
+- Shared workspace links for department leaders
+- Online save status and read-only offline behaviour
+- Google Sheet audit log for every change
+- Responsive desktop and mobile layouts
 
-## Storage
+## Online workspace
 
-All data is stored only in the current browser. Export a JSON backup before changing devices or clearing browser data. This version is not a multi-user synchronised system.
+Click **Connect Google** to create or open `Competition Division 资料` in Google Drive. The website stores its Agenda, Departments, Tasks, Settings and Audit Log in that spreadsheet. No competition data or OAuth access token is stored in LocalStorage.
+
+To collaborate, the Sheet owner must share the spreadsheet with each department leader as an Editor, then send them the workspace link shown by the website. Google OAuth may require each account to be registered as a test user while the consent screen remains in testing.
 
 ## Website
 
