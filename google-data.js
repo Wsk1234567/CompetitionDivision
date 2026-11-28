@@ -1,7 +1,8 @@
 (function(){
   'use strict';
   const FILE_NAME='Competition Division 资料';
-  const departmentIds=['training','registration','logistics','food','secretary','treasurer'];
+  const departmentIds=['training','logistics','food','secretary','treasurer'];
+  const departmentForTask=id=>id==='registration'?'secretary':id;
   const addedRoles=new Set(['secretary','treasurer']);
   const roleMigration='Competition_Secretary_Treasurer_v1';
   const APP_PROPERTY_KEY='competitionDivisionApp';
@@ -39,7 +40,7 @@
   function seedRows(seed){
     const agenda=seed.slots.map((slot,index)=>{const [start,end]=parseTimeRange(slot.time);return {agenda_id:slot.id,start_time:start,end_time:end,title:slot.title,sort_order:index+1,active:true,updated_at:new Date().toISOString()}});
     const departments=departmentIds.map((id,index)=>{const d=seed.departments.find(item=>item.id===id);const committee=seed.committee.find(c=>c.dept===id)||{};return {department_id:id,name:d.name,short_name:d.short,person_in_charge:committee.person||'',scope:committee.scope||'',color:['#b4232d','#356987','#267458','#a86b12','#655280','#37676a'][index],sort_order:index+1,active:true,updated_at:new Date().toISOString()}});
-    const tasks=seed.tasks.filter(t=>departmentIds.includes(t.dept)).map((t,index)=>({task_id:t.id,name:t.name,department_id:t.dept,phase:t.phase,category:t.category||'',assigned_to:t.assigned||'',deadline:t.deadline||'',status:t.status||'Not Started',priority:t.priority||'Medium',remarks:t.remarks||'',completed:Boolean(t.completed),sort_order:index+1,active:true,updated_at:new Date().toISOString()}));
+    const tasks=seed.tasks.filter(t=>departmentIds.includes(departmentForTask(t.dept))).map((t,index)=>({task_id:t.id,name:t.name,department_id:departmentForTask(t.dept),phase:t.phase,category:t.category||'',assigned_to:t.assigned||'',deadline:t.deadline||'',status:t.status||'Not Started',priority:t.priority||'Medium',remarks:t.remarks||'',completed:Boolean(t.completed),sort_order:index+1,active:true,updated_at:new Date().toISOString()}));
     const settings=[{key:'schema_version',value:'1',updated_at:new Date().toISOString()},{key:'project_title',value:'Divisional Competition',updated_at:new Date().toISOString()},{key:'timezone',value:'Asia/Kuala_Lumpur',updated_at:new Date().toISOString()}];
     return {agenda,departments,tasks,settings};
   }
@@ -117,12 +118,34 @@
       }
       return true;
     }
+    function registrationUpdates(result){
+      const departments=result.valueRanges[1].values;
+      const tasks=result.valueRanges[2].values;
+      const departmentColumn=tasks[0].indexOf('department_id');
+      const activeColumn=departments[0].indexOf('active');
+      const updates=[];
+      const cell=(title,column,row,value)=>({range:`'${title}'!${String.fromCharCode(65+column)}${row}`,values:[[value]]});
+      tasks.slice(1).forEach((row,index)=>{
+        if(row[departmentColumn]==='registration')updates.push(cell('Tasks',departmentColumn,index+2,'secretary'));
+      });
+      departments.slice(1).forEach((row,index)=>{
+        if(row[0]==='registration'&&bool(row[activeColumn]))updates.push(cell('Departments',activeColumn,index+2,false));
+      });
+      return updates;
+    }
     async function loadWorkspace(){
       report('loading','Loading online workspace…');
       const entities=['agenda','departments','tasks','settings'];const params=new URLSearchParams();entities.forEach(entity=>params.append('ranges',`'${tabs[entity].title}'!A:Z`));params.set('majorDimension','ROWS');
       const readWorkspace=()=>api(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchGet?${params}`);
       let result=await readWorkspace();
       if(await migrateCommitteeRoles(result))result=await readWorkspace();
+      const updates=registrationUpdates(result);
+      if(updates.length){
+        await api(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values:batchUpdate`,{
+          method:'POST',body:JSON.stringify({valueInputOption:'RAW',data:updates})
+        });
+        result=await readWorkspace();
+      }
       const next={sheetId};
       entities.forEach((entity,index)=>{const definition=tabs[entity];const rows=result.valueRanges?.[index]?.values||[definition.headers];next[entity]=rows.slice(1).map((row,i)=>normalize(entity,rowToObject(definition.headers,row,i+2))).filter(r=>entity==='settings'||r.active!==false)});
       data=next;onData?.(next);report('ready','Saved online');return next;
@@ -145,5 +168,5 @@
     function init(){report('disconnected',sheetId?'Connect Google to open the shared workspace.':'Connect Google to create the online workspace.');window.addEventListener('offline',()=>report('offline','Offline. Editing is disabled.'));window.addEventListener('online',()=>report(token?'ready':'disconnected',token?'Back online.':'Connect Google.'))}
     return {init,connect,disconnect,loadWorkspace,saveEntity,openSheet,getSheetId:()=>sheetId,getShareUrl:()=>sheetId?workspaceUrl(sheetId):'',isConnected:()=>Boolean(token)};
   }
-  window.GoogleCompetitionData={create,departmentIds:Object.freeze(departmentIds),__test:{seedRows,normalize,denormalize,parseTimeRange}};
+  window.GoogleCompetitionData={create,departmentForTask,departmentIds:Object.freeze(departmentIds),__test:{seedRows,normalize,denormalize,parseTimeRange}};
 })();

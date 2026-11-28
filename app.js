@@ -13,7 +13,7 @@
   const preview={
     agenda:SEED.slots.map((slot,index)=>{const parts=slot.time.split(/\s*[–—-]\s*/);return {id:slot.id,start:parts[0]||'',end:parts[1]||'',title:slot.title,sortOrder:index+1,active:true}}),
     departments:DEPARTMENT_IDS.map((id,index)=>{const d=SEED.departments.find(item=>item.id===id);const c=SEED.committee.find(x=>x.dept===id)||{};return {id,name:d.name,short:d.short,person:c.person||'未安排',scope:c.scope||'',sortOrder:index+1,active:true}}),
-    tasks:SEED.tasks.filter(t=>DEPARTMENT_IDS.includes(t.dept)).map((t,index)=>({...t,sortOrder:index+1,active:true}))
+    tasks:SEED.tasks.map(t=>({...t,dept:GoogleCompetitionData.departmentForTask(t.dept)})).filter(t=>DEPARTMENT_IDS.includes(t.dept)).map((t,index)=>({...t,sortOrder:index+1,active:true}))
   };
   const store=GoogleCompetitionData.create({seed:SEED,onData:data=>{onlineData=data;render()},onStatus:status=>{cloudStatus=status;updateCloudUi();if(status.state==='error')toast(status.message)}});
 
@@ -32,7 +32,7 @@
   function labelForStatus(state){return {disconnected:'Not connected',connecting:'Connecting…',loading:'Loading…',ready:'Saved online',saving:'Saving…',saved:'Saved online',error:'Connection problem',offline:'Offline · view only'}[state]||state}
   function setNav(active){document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===active))}
   function render(){
-    const current=route();if(current.startsWith('department/')){setNav('departments');renderDepartment(current.split('/')[1])}else{setNav(current==='departments'?'departments':'agenda');renderAgenda(current==='departments')}
+    const current=route();if(current.startsWith('department/')){setNav('departments');renderDepartment(GoogleCompetitionData.departmentForTask(current.split('/')[1]))}else{setNav(current==='departments'?'departments':'agenda');renderAgenda(current==='departments')}
   }
   function previewNotice(){if(onlineData)return '';return `<div class="preview-notice"><div><b>Preview only</b>Connect Google to load the shared online workspace and enable editing.</div><button class="button primary" data-action="connect">Connect Google</button></div>`}
 
